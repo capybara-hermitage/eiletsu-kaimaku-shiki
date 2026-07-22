@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英傑大戦 士気計算</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      background: #1a1a2e;
+      color: #eee;
+      line-height: 1.5;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 1.5rem;
+    }
+
+    .panel {
+      background: #16213e;
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    select {
+      padding: 0.5rem 0.75rem;
+      font-size: 1rem;
+      border-radius: 4px;
+      border: 1px solid #0f3460;
+      background: #0f3460;
+      color: #eee;
+      min-width: 120px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .checkbox-row label {
+      font-weight: normal;
+      cursor: pointer;
+    }
+
+    .opening-label {
+      margin: 1rem 0 0.25rem;
+      color: #a0a0a0;
+      font-size: 0.9rem;
+    }
+
+    .opening-morale {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #e94560;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+    }
+
+    th, td {
+      padding: 0.6rem 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid #0f3460;
+    }
+
+    th {
+      color: #a0a0a0;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    td:last-child {
+      color: #a0a0a0;
+      font-size: 0.9rem;
+    }
+
+    .ready {
+      color: #4ecca3;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <h1>英傑大戦 士気計算</h1>
+
+  <div class="panel">
+    <label class="field-label" for="cost">武将カードのコスト（特技昂揚）</label>
+    <select id="cost"></select>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="weapon">
+      <label for="weapon">開幕に士気増加する戦器を使用する（+0.75）</label>
+    </div>
+
+    <p class="opening-label">開幕の士気</p>
+    <div class="opening-morale" id="opening">—</div>
+  </div>
+
+  <div class="panel">
+    <label class="field-label" for="maxMorale">表示する士気の最大値</label>
+    <select id="maxMorale"></select>
+
+    <table>
+      <thead>
+        <tr>
+          <th>計略</th>
+          <th>必要カウント</th>
+          <th>内訳</th>
+        </tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const COUNT_PER_MORALE = 4.2;
+    const WEAPON_BONUS = 0.75;
+    const MORALE_RATE = 0.2;
+
+    const costs = [];
+    for (let c = 1; c <= 18; c += 0.5) {
+      costs.push(Math.round(c * 10) / 10);
+    }
+
+    const costSelect = document.getElementById("cost");
+    const maxMoraleSelect = document.getElementById("maxMorale");
+    const weaponCheck = document.getElementById("weapon");
+    const openingEl = document.getElementById("opening");
+    const resultsEl = document.getElementById("results");
+
+    costs.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = c;
+      costSelect.appendChild(opt);
+    });
+    costSelect.value = "9";
+
+    for (let m = 3; m <= 15; m++) {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = `士気${m}`;
+      maxMoraleSelect.appendChild(opt);
+    }
+    maxMoraleSelect.value = "8";
+
+    function calcOpeningMorale(cost, useWeapon) {
+      let morale = cost * MORALE_RATE;
+      if (useWeapon) morale += WEAPON_BONUS;
+      return Math.round(morale * 100) / 100;
+    }
+
+    function calcCountsNeeded(target, opening) {
+      const needed = Math.max(0, target - opening);
+      return Math.round(needed * COUNT_PER_MORALE * 100) / 100;
+    }
+
+    function formatBreakdown(counts) {
+      if (counts === 0) return "開幕から使用可";
+
+      const full = Math.floor(counts / COUNT_PER_MORALE);
+      const partial = Math.round((counts - full * COUNT_PER_MORALE) * 100) / 100;
+      const parts = [];
+
+      if (full > 0) parts.push(`${full * COUNT_PER_MORALE}c`);
+      if (partial > 0) parts.push(`${partial}c`);
+
+      return parts.join(" + ");
+    }
+
+    function update() {
+      const cost = parseFloat(costSelect.value);
+      const useWeapon = weaponCheck.checked;
+      const maxMorale = parseInt(maxMoraleSelect.value, 10);
+      const opening = calcOpeningMorale(cost, useWeapon);
+
+      openingEl.textContent = opening.toFixed(2);
+
+      resultsEl.innerHTML = "";
+      for (let target = 3; target <= maxMorale; target++) {
+        const counts = calcCountsNeeded(target, opening);
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>士気${target}</td>
+          <td class="${counts === 0 ? "ready" : ""}">${counts === 0 ? "使用可" : counts.toFixed(2) + "c"}</td>
+          <td>${formatBreakdown(counts)}</td>
+        `;
+        resultsEl.appendChild(row);
+      }
+    }
+
+    costSelect.addEventListener("change", update);
+    weaponCheck.addEventListener("change", update);
+    maxMoraleSelect.addEventListener("change", update);
+    update();
+  </script>
+</body>
+</html>
