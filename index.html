@@ -135,7 +135,7 @@
     const WEAPON_BONUS = 0.75;
     const MORALE_RATE = 0.2;
 
-    const costs = [];
+    const costs = [0];
     for (let c = 1; c <= 18; c += 0.5) {
       costs.push(Math.round(c * 10) / 10);
     }
@@ -154,7 +154,7 @@
     });
     costSelect.value = "9";
 
-    for (let m = 3; m <= 15; m++) {
+    for (let m = 1; m <= 15; m++) {
       const opt = document.createElement("option");
       opt.value = m;
       opt.textContent = `士気${m}`;
@@ -177,10 +177,11 @@
       if (counts === 0) return "開幕から使用可";
 
       const full = Math.floor(counts / COUNT_PER_MORALE);
-      const partial = Math.round((counts - full * COUNT_PER_MORALE) * 100) / 100;
+      const fullValue = Math.round(full * COUNT_PER_MORALE * 100) / 100;
+      const partial = Math.round((counts - fullValue) * 100) / 100;
       const parts = [];
 
-      if (full > 0) parts.push(`${full * COUNT_PER_MORALE}c`);
+      if (full > 0) parts.push(`${fullValue}c`);
       if (partial > 0) parts.push(`${partial}c`);
 
       return parts.join(" + ");
@@ -195,7 +196,7 @@
       openingEl.textContent = opening.toFixed(2);
 
       resultsEl.innerHTML = "";
-      for (let target = 3; target <= maxMorale; target++) {
+      for (let target = 1; target <= maxMorale; target++) {
         const counts = calcCountsNeeded(target, opening);
         const row = document.createElement("tr");
         row.innerHTML = `
